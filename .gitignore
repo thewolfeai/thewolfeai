@@ -1,0 +1,6 @@
+preview.html
+chk_*
+v2_preview.png
+profile_preview.png
+*.pyc
+__pycache__/

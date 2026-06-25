@@ -15,17 +15,25 @@
    earns Awwwards / Linear / Stripe comparisons. Senior engineer and
    senior designer in one. 12 years in the strategy room before the
    terminal. I ship.
-
- └─$ ./now_building.sh
 ```
 
 <div align="center">
 
-<img src="./assets/blocks.svg" alt="compiling the studio" width="100%" />
+<img src="./assets/build.svg" alt="I BUILD AI" width="100%" />
 
-</div>
+<img src="./assets/divider.svg" alt="" width="100%" />
 
-<div align="center">
+<img src="./assets/status.svg" alt="system status" width="48%" />
+<img src="./assets/langs.svg" alt="most used languages" width="48%" />
+
+<img src="./assets/divider.svg" alt="" width="100%" />
+
+### `// ARCADE — SNAKE.EXE`
+<sub>white snake, 20 levels — it eats cubes that spell what I do</sub>
+
+<img src="./assets/snake.svg" alt="snake eating AI and coding words across 20 levels" width="100%" />
+
+<img src="./assets/divider.svg" alt="" width="100%" />
 
 ### `// STACK`
 
@@ -39,21 +47,15 @@
 ![Vercel](https://img.shields.io/badge/Vercel-120B04?style=flat-square&logo=vercel&logoColor=FF7A00)
 ![Tailwind](https://img.shields.io/badge/Tailwind-120B04?style=flat-square&logo=tailwindcss&logoColor=FF7A00)
 
-<br/>
-
-<img src="https://github-readme-stats.vercel.app/api/top-langs/?username=thewolfeai&layout=compact&langs_count=8&hide_border=true&bg_color=0A0705&title_color=FFB000&text_color=FFE8C2&icon_color=FF7A00" alt="top languages" width="380" />
-
-<br/><br/>
-
-<!-- contribution snake — populated by the GitHub Action on first run -->
-<img src="https://raw.githubusercontent.com/thewolfeai/thewolfeai/output/snake-amber.svg" alt="contribution snake" width="100%" />
-
-<br/>
+<img src="./assets/divider.svg" alt="" width="100%" />
 
 ### `// COMMS`
 
 [![Elysium Labs](https://img.shields.io/badge/ELYSIUM_LABS-120B04?style=flat-square&logo=rocket&logoColor=FF7A00)](https://elysiumlabs.ai)
 [![Email](https://img.shields.io/badge/TRANSMIT-120B04?style=flat-square&logo=maildotru&logoColor=FF7A00)](mailto:thewolfecompanies@gmail.com)
+![Visits](https://komarev.com/ghpvc/?username=thewolfeai&style=flat-square&color=FF7A00&label=VISITS)
+
+<a href="mailto:thewolfecompanies@gmail.com"><img src="./assets/press.svg" alt="press start" width="320" /></a>
 
 <sub>`© 2026 ELYSIUM LABS // INSERT COIN TO CONTINUE`</sub>
 
