@@ -75,6 +75,20 @@ FONT3 = {
 
 def esc(s): return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
 
+# ---- 3D extruded cube (depth toward upper-right) — used for ALL bit-block text ----
+# each "pixel" becomes a cube with a lit top face, a shaded right face, and a front face,
+# so words read as stacked 3D blocks you can see the depth of.
+CUBES = [
+ ("#FFC300","#FFE27A","#C07400"),
+ ("#FFB000","#FFD66B","#B05400"),
+ ("#FF9500","#FFC25C","#9A4E00"),
+]
+def cube(s, d, base, top, side):
+    return (f'<polygon points="0,0 {d},{-d} {s+d},{-d} {s},0" fill="{top}"/>'          # top face
+            f'<polygon points="{s},0 {s+d},{-d} {s+d},{s-d} {s},{s}" fill="{side}"/>'   # right face
+            f'<rect x="0" y="0" width="{s}" height="{s}" fill="{base}"/>'               # front face
+            f'<line x1="0" y1="0" x2="{s}" y2="0" stroke="{top}" stroke-width="0.6" opacity="0.55"/>')
+
 # ============================================================ HEADER
 def build_header():
     W, H = 900, 260
@@ -92,9 +106,11 @@ def build_header():
         cx += 5*px+gap
     cells.sort(key=lambda c:(c[0],c[1]))
     pix=[]
+    cb=CUBES[1]
     for i,(x,y) in enumerate(cells):
-        pix.append(f'<rect x="{x}" y="{y}" width="{px-1}" height="{px-1}" rx="0.6" fill="{AMBER_HI}" opacity="0">'
-                   f'<animate attributeName="opacity" values="0;1" dur="0.18s" begin="{round(0.012*i,3)}s" fill="freeze"/></rect>')
+        pix.append(f'<g transform="translate({x},{y})" opacity="0">'
+                   f'<animate attributeName="opacity" values="0;1" dur="0.2s" begin="{round(0.012*i,3)}s" fill="freeze"/>'
+                   f'{cube(px-1, 3, *cb)}</g>')
     scan = "".join(f'<rect x="0" y="{y}" width="{W}" height="1" fill="{AMBER}" opacity="0.05"/>' for y in range(0,H,4))
     cur_x = x0+word_w+10
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="DRAKE WOLFE">
@@ -144,18 +160,21 @@ def build_build():
                 if bit=="1": cells.append((cx+rxi*B, y0+ry*B))
         cx += adv
     cells.sort(key=lambda c:(c[0],c[1]))
-    N=len(cells); CYCLE=9.0
+    N=len(cells); CYCLE=16.0
     blocks=[]
     for i,(x,y) in enumerate(cells):
-        b = round(0.04 + 0.34*(i/max(1,N-1)), 4)
-        land = round(b+0.10,4)
+        # slow, sequential Tetris drop: each cube falls from above and locks into place
+        b = round(0.02 + 0.66*(i/max(1,N-1)), 4)   # long staggered build, left -> right
+        land = round(b+0.15, 4)                      # ~2.4s slow descent per cube
+        settle = round(land+0.018, 4)                # small lock/overshoot
+        b2 = round(b+0.004, 4)
         blocks.append(
-          f'<g transform="translate({x},{y})">'
-          f'<rect x="0" y="0" width="{B-2}" height="{B-2}" rx="2" fill="{AMBER_HI}" stroke="{AMBER}" stroke-width="0.6" opacity="0">'
-          f'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;{b};{round(b+0.03,4)};0.9;1" dur="{CYCLE}s" repeatCount="indefinite"/>'
-          f'<animateTransform attributeName="transform" type="translate" additive="sum" values="0 -340;0 -340;0 0;0 0;0 -340" keyTimes="0;{b};{land};0.9;1" '
-          f'calcMode="spline" keySplines="0 0 1 1;0.16 0.8 0.3 1;0 0 1 1;0.7 0 1 1" dur="{CYCLE}s" repeatCount="indefinite"/>'
-          f'</rect></g>')
+          f'<g transform="translate({x},{y})" opacity="0">'
+          f'<animate attributeName="opacity" values="0;0;1;1;1;0" keyTimes="0;{b};{b2};0.94;0.98;1" dur="{CYCLE}s" repeatCount="indefinite"/>'
+          f'<animateTransform attributeName="transform" type="translate" additive="sum" values="0 -520;0 -520;0 7;0 0;0 0;0 -520" keyTimes="0;{b};{land};{settle};0.94;1" '
+          f'calcMode="spline" keySplines="0 0 1 1;0.42 0 0.85 1;0.3 0 0.35 1;0 0 1 1;0.5 0 1 1" dur="{CYCLE}s" repeatCount="indefinite"/>'
+          f'{cube(B-2, 4, *CUBES[1])}'
+          f'</g>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="I BUILD AI">
 <defs><filter id="bglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect width="{W}" height="{H}" fill="{BLACK}"/>
@@ -173,60 +192,82 @@ def build_snake():
     COLS, ROWS, CELL, PAD, TOP = 28, 7, 18, 16, 34
     W = PAD*2 + COLS*CELL
     H = PAD*2 + TOP + ROWS*CELL
-    def cx(c): return PAD + c*CELL + CELL//2
-    def cy(r): return PAD + TOP + r*CELL + CELL//2
-    # serpentine path + index map
-    order=[]
-    for r in range(ROWS):
-        cols = range(COLS) if r%2==0 else range(COLS-1,-1,-1)
-        for c in cols: order.append((c,r))
-    idx = {cell:i for i,cell in enumerate(order)}
-    TOTAL=len(order)
-    pathd = "M " + " L ".join(f"{cx(c)} {cy(r)}" for (c,r) in order)
-    PASS = 5.0
     LV = len(WORDS)
-    MASTER = round(PASS*LV,3)
-    # faint board grid
-    grid="".join(
-        f'<rect x="{PAD+c*CELL+2}" y="{PAD+TOP+r*CELL+2}" width="{CELL-4}" height="{CELL-4}" rx="2" fill="{GRID}" opacity="0.45"/>'
-        for c in range(COLS) for r in range(ROWS))
-    # food + level labels per word
-    food=[]; labels=[]
-    for w,word in enumerate(WORDS):
-        wcols = sum((3+1) for _ in word) - 1
+    rng = random.Random(11)
+    def gx(c): return PAD + c*CELL + CELL//2
+    def gy(r): return PAD + TOP + r*CELL + CELL//2
+    # lay out each word's lit cubes (3x5 font, board rows 1..5)
+    food_by_word=[]
+    for word in WORDS:
+        wcols = sum(4 for _ in word) - 1
         start = (COLS - wcols)//2
-        a = round(w/LV, 5)              # level appears
-        dnext = round((w+1)/LV, 5)      # level ends
-        col = start
+        cells=[]; col=start
         for ch in word:
             for ry,row in enumerate(FONT3[ch]):
                 for rxi,bit in enumerate(row):
-                    if bit=="1":
-                        bc, br = col+rxi, 1+ry
-                        eaten = round(a + (idx[(bc,br)]/TOTAL)/LV, 6)
-                        x = PAD+bc*CELL+2; y=PAD+TOP+br*CELL+2
-                        sh = GOLDS[(bc+br)%3]
-                        food.append(
-                          f'<rect x="{x}" y="{y}" width="{CELL-4}" height="{CELL-4}" rx="2" fill="{sh}" stroke="{AMBER}" stroke-width="0.5" opacity="0">'
-                          f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;{a};{a};{eaten};{eaten};1" dur="{MASTER}s" repeatCount="indefinite"/></rect>')
+                    if bit=="1": cells.append((col+rxi, 1+ry))
             col += 4
+        food_by_word.append(cells)
+    # ONE long, slow, wandering path that hunts and eats every cube, word by word
+    def steps(a,bb):
+        (x,y)=a; (tx,ty)=bb; out=[]
+        def mx():
+            nonlocal x
+            while x!=tx: x += 1 if tx>x else -1; out.append((x,y))
+        def my():
+            nonlocal y
+            while y!=ty: y += 1 if ty>y else -1; out.append((x,y))
+        if rng.random()<0.5: mx(); my()
+        else: my(); mx()
+        return out
+    cur=(0,3); path=[cur]
+    eat={}; win_start=[]
+    for w,cells in enumerate(food_by_word):
+        win_start.append(len(path)-1)              # word w lights up here
+        remaining=list(range(len(cells))); p=cur; order=[]
+        while remaining:                            # greedy nearest-neighbour = organic, almost-random route
+            nxt=min(remaining, key=lambda i: abs(cells[i][0]-p[0])+abs(cells[i][1]-p[1]))
+            order.append(nxt); remaining.remove(nxt); p=cells[nxt]
+        for fi in order:
+            for s in steps(cur, cells[fi]): path.append(s)
+            eat[(w,fi)] = len(path)-1               # cube eaten when head arrives
+            cur = cells[fi]
+    for s in steps(cur,(0,3)): path.append(s)       # return to start -> seamless loop
+    win_start.append(len(path)-1)
+    T=len(path)
+    CELL_TIME=0.13                                  # slow + methodical (~0.13s per cell)
+    MASTER=round(T*CELL_TIME,2)
+    pathd = "M " + " L ".join(f"{gx(c)} {gy(r)}" for (c,r) in path)
+    grid="".join(
+        f'<rect x="{PAD+c*CELL+2}" y="{PAD+TOP+r*CELL+2}" width="{CELL-4}" height="{CELL-4}" rx="2" fill="{GRID}" opacity="0.4"/>'
+        for c in range(COLS) for r in range(ROWS))
+    food=[]; labels=[]
+    for w,cells in enumerate(food_by_word):
+        appear = round(win_start[w]/T, 6)
+        dend   = round(win_start[w+1]/T, 6)
+        for fi,(c,r) in enumerate(cells):
+            eaten = round(eat[(w,fi)]/T, 6)
+            x=PAD+c*CELL+2; y=PAD+TOP+r*CELL+2; cb=CUBES[(c+r)%3]
+            food.append(
+              f'<g transform="translate({x},{y})" opacity="0">'
+              f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;{appear};{appear};{eaten};{eaten};1" dur="{MASTER}s" repeatCount="indefinite"/>'
+              f'{cube(CELL-4, 5, *cb)}</g>')
         labels.append(
           f'<text x="{W//2}" y="{PAD+22}" text-anchor="middle" font-family="\'Courier New\',monospace" font-size="14" fill="{AMBER_HI}" letter-spacing="3" opacity="0">'
-          f'LVL {w+1:02d}/{LV} — {word}'
-          f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;{a};{round(a+0.001,5)};{round(dnext-0.001,5)};{dnext};1" dur="{MASTER}s" repeatCount="indefinite"/></text>')
-    # snake segments (white head -> warm fading tail)
-    NSEG=12; segs=[]
+          f'LVL {w+1:02d}/{LV} — {WORDS[w]}'
+          f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;{appear};{round(appear+0.0005,6)};{round(dend-0.0005,6)};{dend};1" dur="{MASTER}s" repeatCount="indefinite"/></text>')
+    NSEG=10; segs=[]
     for k in range(NSEG):
-        t = k/(NSEG-1)
+        t=k/(NSEG-1)
         col = WHITE if k==0 else (CREAM if k>=NSEG-2 else "#F4F4F4")
-        op = round(1.0 - 0.62*t, 3)
-        s = CELL-4 - int(k*0.5)
-        begin = round(k*0.018,4)   # positive -> trails head
+        op = round(1.0-0.6*t, 3)
+        s = CELL-4 - int(k*0.4)
+        begin = round(k*CELL_TIME, 3)               # trails head by k cells
         glow = ' filter="url(#shglow)"' if k==0 else ''
         segs.append(
           f'<g{glow}><rect x="{-s//2}" y="{-s//2}" width="{s}" height="{s}" rx="3" fill="{col}" opacity="{op}">'
-          f'<animateMotion path="{pathd}" dur="{PASS}s" begin="-{begin}s" repeatCount="indefinite" rotate="0"/></rect></g>')
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="snake eats AI words across 20 levels">
+          f'<animateMotion path="{pathd}" dur="{MASTER}s" begin="{begin}s" repeatCount="indefinite"/></rect></g>')
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="white snake eats cubes that spell AI and coding words across 20 levels">
 <defs><filter id="shglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect width="{W}" height="{H}" fill="{BLACK}"/>
 <rect x="2" y="2" width="{W-4}" height="{H-4}" rx="6" fill="none" stroke="{AMBER_LO}" stroke-width="1" opacity="0.6"/>
